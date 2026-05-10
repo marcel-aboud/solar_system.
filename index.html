@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>حاسبة المنظومة الشمسية</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;900&family=Orbitron:wght@700;900&display=swap');
+
+  :root {
+    --blue-dark:   #0a1628;
+    --blue-mid:    #0d2347;
+    --blue-accent: #1a3a6e;
+    --blue-bright: #1e6bb8;
+    --blue-glow:   #2d9cdb;
+    --yellow:      #f5c518;
+    --yellow-light:#ffe066;
+    --yellow-dim:  #c9a10e;
+    --white:       #e8f0fe;
+    --text-muted:  #8fa8c8;
+    --border:      rgba(45,156,219,0.25);
+    --card-bg:     rgba(13,35,71,0.85);
+    --radius:      12px;
+    --radius-lg:   18px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Cairo', sans-serif;
+    background: var(--blue-dark);
+    color: var(--white);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+  }
+
+  /* ── Background grid ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(45,156,219,0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(45,156,219,0.06) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+  body::after {
+    content: '';
+    position: fixed; inset: 0;
+    background: radial-gradient(ellipse 80% 60% at 50% -10%, rgba(29,107,184,0.28) 0%, transparent 65%),
+                radial-gradient(ellipse 50% 40% at 80% 80%, rgba(245,197,24,0.07) 0%, transparent 55%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── Header ── */
+  header {
+    position: relative; z-index: 10;
+    background: linear-gradient(135deg, var(--blue-mid) 0%, var(--blue-accent) 100%);
+    border-bottom: 2px solid var(--yellow);
+    padding: 0 2rem;
+    display: flex; align-items: center; justify-content: space-between;
+    box-shadow: 0 4px 32px rgba(0,0,0,0.5), 0 1px 0 rgba(245,197,24,0.3);
+  }
+  .header-logo {
+    display: flex; align-items: center; gap: 14px; padding: 18px 0;
+  }
+  .sun-icon {
+    width: 52px; height: 52px;
+    background: var(--yellow);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 0 24px rgba(245,197,24,0.6), 0 0 48px rgba(245,197,24,0.25);
+    animation: pulse-sun 3s ease-in-out infinite;
+    flex-shrink: 0;
+  }
+  @keyframes pulse-sun {
+    0%,100% { box-shadow: 0 0 24px rgba(245,197,24,0.6), 0 0 48px rgba(245,197,24,0.25); }
+    50%      { box-shadow: 0 0 36px rgba(245,197,24,0.9), 0 0 72px rgba(245,197,24,0.4); }
+  }
+  .sun-icon svg { width: 28px; height: 28px; }
+  .header-text h1 {
+    font-family: 'Cairo', sans-serif;
+    font-size: 1.45rem; font-weight: 900;
+    color: var(--yellow);
+    line-height: 1.1;
+    letter-spacing: -0.5px;
+  }
+  .header-text p { font-size: 0.78rem; color: var(--text-muted); font-weight: 400; margin-top: 2px; }
+  .header-badge {
+    background: rgba(245,197,24,0.12);
+    border: 1px solid rgba(245,197,24,0.4);
+    color: var(--yellow-light);
+    font-size: 0.72rem; font-weight: 600;
+    padding: 6px 14px; border-radius: 20px;
+    letter-spacing: 0.5px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--yellow); animation: blink 1.5s infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  /* ── Main layout ── */
+  main {
+    position: relative; z-index: 5;
+    max-width: 1100px; width: 100%;
+    margin: 2rem auto;
+    padding: 0 1.5rem;
+    flex: 1;
+  }
+
+  /* ── Tabs ── */
+  .tabs {
+    display: flex; gap: 8px; margin-bottom: 1.5rem;
+  }
+  .tab {
+    flex: 1; padding: 13px 16px;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    cursor: pointer;
+    font-family: 'Cairo', sans-serif;
+    font-size: 0.95rem; font-weight: 600;
+    color: var(--text-muted);
+    text-align: center;
+    transition: all 0.25s;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .tab:hover { border-color: var(--blue-glow); color: var(--white); }
+  .tab.active {
+    background: linear-gradient(135deg, var(--blue-bright), var(--blue-glow));
+    border-color: var(--blue-glow);
+    color: #fff;
+    box-shadow: 0 4px 20px rgba(45,156,219,0.4);
+  }
+  .tab svg { width: 20px; height: 20px; }
+
+  /* ── Section card ── */
+  .card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1.4rem 1.6rem;
+    margin-bottom: 1rem;
+    backdrop-filter: blur(12px);
+    transition: border-color 0.2s;
+  }
+  .card:hover { border-color: rgba(45,156,219,0.45); }
+  .card-title {
+    font-size: 0.85rem; font-weight: 700;
+    color: var(--yellow);
+    text-transform: uppercase; letter-spacing: 1.5px;
+    margin-bottom: 1rem;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .card-title svg { width: 18px; height: 18px; }
+  .card-title::after {
+    content: '';
+    flex: 1; height: 1px;
+    background: linear-gradient(90deg, rgba(245,197,24,0.3), transparent);
+  }
+
+  /* ── Form grid ── */
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 12px; }
+  .form-row-3 { grid-template-columns: 1fr 1fr 1fr; }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field label { font-size: 0.8rem; color: var(--text-muted); font-weight: 500; }
+  .field input, .field select {
+    background: rgba(10,22,40,0.8);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--white);
+    font-family: 'Cairo', sans-serif;
+    font-size: 0.9rem;
+    padding: 9px 12px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    width: 100%;
+  }
+  .field input:focus, .field select:focus {
+    border-color: var(--blue-glow);
+    box-shadow: 0 0 0 3px rgba(45,156,219,0.15);
+  }
+  .field select option { background: var(--blue-mid); }
+
+  /* ── Appliance grid ── */
+  .appliance-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+    gap: 10px; margin-top: 8px;
+  }
+  .ap-card {
+    background: rgba(10,22,40,0.7);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+    user-select: none;
+  }
+  .ap-card:hover { border-color: var(--blue-glow); transform: translateY(-1px); }
+  .ap-card.selected {
+    border-color: var(--yellow);
+    background: rgba(245,197,24,0.08);
+    box-shadow: 0 0 14px rgba(245,197,24,0.2);
+  }
+  .ap-icon { font-size: 1.4rem; margin-bottom: 4px; }
+  .ap-name { font-size: 0.82rem; font-weight: 600; color: var(--white); }
+  .ap-watts { font-size: 0.75rem; color: var(--text-muted); margin-top: 2px; }
+  .ap-hours-row {
+    display: none; align-items: center; gap: 5px; margin-top: 8px;
+    border-top: 1px solid var(--border); padding-top: 7px;
+  }
+  .ap-card.selected .ap-hours-row { display: flex; }
+  .ap-hours-row input {
+    width: 52px; font-size: 0.78rem;
+    background: rgba(10,22,40,0.9);
+    border: 1px solid var(--border);
+    border-radius: 6px; color: var(--yellow);
+    padding: 3px 6px; text-align: center;
+    font-family: 'Cairo', sans-serif; outline: none;
+  }
+  .ap-hours-row label { font-size: 0.72rem; color: var(--text-muted); }
+
+  /* ── Calculate button ── */
+  .calc-btn {
+    width: 100%; padding: 14px;
+    background: linear-gradient(135deg, var(--yellow-dim) 0%, var(--yellow) 50%, var(--yellow-light) 100%);
+    color: var(--blue-dark);
+    border: none; border-radius: var(--radius);
+    font-family: 'Cairo', sans-serif;
+    font-size: 1rem; font-weight: 900;
+    cursor: pointer; margin-top: 1rem;
+    letter-spacing: 0.5px;
+    transition: all 0.2s;
+    box-shadow: 0 4px 20px rgba(245,197,24,0.35);
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .calc-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 28px rgba(245,197,24,0.5);
+  }
+  .calc-btn:active { transform: translateY(0); }
+  .calc-btn svg { width: 20px; height: 20px; }
+
+  /* ── Results ── */
+  .results { display: none; }
+  .results.show { display: block; animation: fadeUp 0.4s ease; }
+  @keyframes fadeUp { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
+
+  .metric-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px; margin-bottom: 1.2rem;
+  }
+  .metric {
+    background: linear-gradient(135deg, rgba(13,35,71,0.9), rgba(26,58,110,0.6));
+    border: 1px solid rgba(245,197,24,0.25);
+    border-radius: var(--radius);
+    padding: 1.1rem 1rem;
+    text-align: center;
+    position: relative; overflow: hidden;
+  }
+  .metric::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--yellow), transparent);
+  }
+  .metric .m-label { font-size: 0.75rem; color: var(--text-muted); margin-bottom: 6px; font-weight: 500; }
+  .metric .m-val { font-size: 1.9rem; font-weight: 900; color: var(--yellow); line-height: 1; }
+  .metric .m-unit { font-size: 0.72rem; color: var(--text-muted); margin-top: 4px; }
+
+  .status {
+    display: flex; align-items: center; gap: 10px;
+    padding: 11px 15px; border-radius: var(--radius);
+    font-size: 0.88rem; font-weight: 600; margin-bottom: 10px;
+  }
+  .status svg { width: 18px; height: 18px; flex-shrink: 0; }
+  .status.ok   { background: rgba(39,174,96,0.12);  border: 1px solid rgba(39,174,96,0.35);  color: #6be6a0; }
+  .status.warn { background: rgba(245,197,24,0.1);  border: 1px solid rgba(245,197,24,0.35); color: var(--yellow-light); }
+  .status.err  { background: rgba(235,87,87,0.1);   border: 1px solid rgba(235,87,87,0.35);  color: #f8a4a4; }
+
+  .device-list { display: flex; flex-direction: column; gap: 7px; }
+  .device-row {
+    display: flex; align-items: center;
+    gap: 10px; padding: 10px 14px;
+    background: rgba(10,22,40,0.6);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 0.85rem;
+    transition: border-color 0.2s;
+  }
+  .device-row:hover { border-color: rgba(45,156,219,0.4); }
+  .device-row .dr-name { flex: 1; font-weight: 600; }
+  .device-row .dr-kwh { color: var(--text-muted); font-size: 0.78rem; }
+  .dr-ok  { color: #6be6a0; font-weight: 700; font-size: 0.82rem; }
+  .dr-no  { color: #f8a4a4; font-weight: 700; font-size: 0.82rem; }
+
+  .rec-box {
+    background: rgba(13,35,71,0.8);
+    border: 1px solid rgba(245,197,24,0.2);
+    border-radius: var(--radius);
+    padding: 1.2rem 1.4rem;
+    font-size: 0.9rem; line-height: 2;
+    color: var(--white);
+  }
+  .rec-box strong { color: var(--yellow); }
+  .rec-item {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.05);
+  }
+  .rec-item:last-child { border-bottom: none; }
+  .rec-item .ri-icon { font-size: 1.2rem; margin-top: 1px; flex-shrink: 0; }
+  .rec-item .ri-text { font-size: 0.88rem; line-height: 1.6; }
+  .rec-item .ri-text strong { color: var(--yellow); font-size: 0.95rem; }
+
+  /* ── Divider ── */
+  .results-header {
+    display: flex; align-items: center; gap: 12px;
+    margin: 1.5rem 0 1rem;
+    font-size: 0.85rem; font-weight: 700;
+    color: var(--yellow); text-transform: uppercase; letter-spacing: 1.5px;
+  }
+  .results-header::before, .results-header::after {
+    content: ''; flex: 1; height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(245,197,24,0.4), transparent);
+  }
+
+  /* ── Footer ── */
+  footer {
+    position: relative; z-index: 10;
+    text-align: center;
+    padding: 14px;
+    border-top: 1px solid rgba(45,156,219,0.15);
+    background: rgba(10,22,40,0.6);
+    backdrop-filter: blur(8px);
+  }
+  footer p {
+    font-size: 0.72rem; color: rgba(143,168,200,0.7);
+    letter-spacing: 0.3px;
+  }
+  footer span { color: var(--yellow); font-weight: 700; letter-spacing: 1px; }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--blue-dark); }
+  ::-webkit-scrollbar-thumb { background: var(--blue-accent); border-radius: 3px; }
+
+  @media (max-width: 600px) {
+    .form-row { grid-template-columns: 1fr; }
+    .form-row-3 { grid-template-columns: 1fr 1fr; }
+    .header-badge { display: none; }
+    .header-text h1 { font-size: 1.1rem; }
+    main { padding: 0 1rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ══ HEADER ══ -->
+<header>
+  <div class="header-logo">
+    <div class="sun-icon">
+      <svg viewBox="0 0 24 24" fill="#0a1628">
+        <circle cx="12" cy="12" r="5"/>
+        <line x1="12" y1="1" x2="12" y2="3" stroke="#0a1628" stroke-width="2" stroke-linecap="round"/>
+        <line x1="12" y1="21" x2="12" y2="23" stroke="#0a1628" stroke-width="2" stroke-linecap="round"/>
+        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" stroke="#0a1628" stroke-width="2" stroke-linecap="round"/>
+        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" stroke="#0a1628" stroke-width="2" stroke-linecap="round"/>
+        <line x1="1" y1="12" x2="3" y2="12" stroke="#0a1628" stroke-width="2" stroke-linecap="round"/>
+        <line x1="21" y1="12" x2="23" y2="12" stroke="#0a1628" stroke-width="2" stroke-linecap="round"/>
+        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" stroke="#0a1628" stroke-width="2" stroke-linecap="round"/>
+        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" stroke="#0a1628" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="header-text">
+      <h1>solar system with Marcel</h1>
+      <p>thank you for your trust</p>
+    </div>
+  </div>
+  <div class="header-badge">
+    <span class="dot"></span>
+   Smart system
+  </div>
+</header>
+
+<!-- ══ MAIN ══ -->
+<main>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <div class="tab active" id="tab1-btn" onclick="switchTab(1)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="3" y="3" width="18" height="12" rx="2"/><path d="M3 9h18"/><path d="M9 21l3-6 3 6"/>
+      </svg>
+      من المنظومة ← الأجهزة
+    </div>
+    <div class="tab" id="tab2-btn" onclick="switchTab(2)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="13 2 13 9 20 9"/>
+      </svg>
+      من الأجهزة ← المنظومة
+    </div>
+  </div>
+
+  <!-- ══ TAB 1 ══ -->
+  <div id="tab1">
+
+    <!-- Panels -->
+    <div class="card">
+      <div class="card-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="12" rx="2"/><path d="M3 9h18"/></svg>
+        الألواح الشمسية
+      </div>
+      <div class="form-row">
+        <div class="field"><label>عدد الألواح</label><input type="number" id="s-panels" value="6" min="1" max="100"></div>
+        <div class="field"><label>استطاعة اللوح (واط)</label><input type="number" id="s-panel-w" value="620" min="50" max="700"></div>
+      </div>
+      <div class="form-row">
+        <div class="field"><label>ساعات شمس فعلية / يوم</label><input type="number" id="s-sun-h" value="5" min="2" max="12" step="0.5"></div>
+        <div class="field"><label>كفاءة النظام (%)</label><input type="number" id="s-eff" value="80" min="60" max="95"></div>
+      </div>
+    </div>
+
+    <!-- Batteries -->
+    <div class="card">
+      <div class="card-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="18" height="10" rx="2"/><path d="M20 11h2v2h-2z"/></svg>
+        البطاريات
+      </div>
+      <div class="form-row">
+        <div class="field"><label>عدد البطاريات</label><input type="number" id="s-batt-n" value="4" min="1" max="50"></div>
+        <div class="field"><label>سعة البطارية (Ah)</label><input type="number" id="s-batt-ah" value="200" min="50" max="2000"></div>
+      </div>
+      <div class="form-row">
+        <div class="field"><label>جهد المنظومة (V)</label>
+          <select id="s-volt"><option value="12">12 V</option><option value="24" selected>24 V</option><option value="48">48 V</option></select>
+        </div>
+        <div class="field"><label>نوع البطارية</label>
+          <select id="s-batt-type">
+            <option value="0.5">جيل / أسيد </option>
+            <option value="0.8" selected>ليثيوم </option>
+            <option value="0.6">جيل عميق </option>
+            <option value="0.7">أنبوبية</option>
+            <option value="0.9">LTO</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Inverter -->
+    <div class="card">
+      <div class="card-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        الإنفرتر
+      </div>
+      <div class="form-row">
+        <div class="field"><label>نوع الإنفرتر</label>
+          <select id="s-inv-type">
+            <option value="pure">Pure Sine Wave</option>
+            <option value="hybrid">Hybrid (On/Off Grid)</option>
+          </select>
+        </div>
+        <div class="field"><label>استطاعة الإنفرتر (واط)</label><input type="number" id="s-inv-w" value="3000" min="300" max="30000" step="500"></div>
+      </div>
+    </div>
+
+    <button class="calc-btn" onclick="calcFromSystem()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+      احسب ما يمكن تشغيله
+    </button>
+
+    <!-- Results 1 -->
+    <div class="results" id="res-system">
+      <div class="results-header">نتائج التحليل</div>
+      <div class="metric-grid" id="sys-metrics"></div>
+      <div id="sys-status" style="margin-bottom:1rem;"></div>
+      <div class="card-title" style="margin-bottom:10px;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+        الأجهزة المنزلية وإمكانية التشغيل
+      </div>
+      <div class="device-list" id="sys-devices"></div>
+    </div>
+  </div>
+
+  <!-- TAB 2 -->
+  <div id="tab2" style="display:none;">
+
+    <div class="card">
+      <div class="card-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        احمال النهار - تعمل من الالواح مباشرة
+      </div>
+      <p style="font-size:0.78rem;color:var(--text-muted);margin-bottom:12px;">الاجهزة التي تشتغل اثناء ساعات الشمس — الالواح تغذيها مباشرة ولا تستنزف البطاريات</p>
+      <div class="appliance-grid" id="appliance-grid-day"></div>
+    </div>
+
+    <div class="card" style="border-color:rgba(245,197,24,0.35);">
+      <div class="card-title" style="color:var(--yellow-light);">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        احمال الليل - تعمل من البطاريات
+      </div>
+      <p style="font-size:0.78rem;color:var(--text-muted);margin-bottom:12px;">الاجهزة التي تشتغل بعد الغروب — هذه هي التي تحدد عدد البطاريات اللازم</p>
+      <div class="appliance-grid" id="appliance-grid-night"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        اعدادات المنظومة
+      </div>
+      <div class="form-row">
+        <div class="field"><label>ساعات شمس فعلية / يوم</label><input type="number" id="l-sun-h" value="5" min="2" max="12" step="0.5"></div>
+        <div class="field"><label>ساعات الليل (تشغيل البطاريات)</label><input type="number" id="l-night-h" value="12" min="4" max="20" step="0.5"></div>
+      </div>
+      <div class="form-row">
+        <div class="field"><label>ايام استقلالية اضافية (بدون شمس)</label><input type="number" id="l-autonomy" value="1" min="0" max="5"></div>
+        <div class="field"><label>جهد المنظومة</label>
+          <select id="l-volt"><option value="12">12 V</option><option value="24" selected>24 V</option><option value="48">48 V</option></select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="field"><label>نوع البطارية</label>
+          <select id="l-batt-type">
+            <option value="0.5">جيل / اسيد </option>
+            <option value="0.8" selected>ليثيوم </option>
+            <option value="0.6">جيل عميق </option>
+            <option value="0.7">أنبوبية</option>
+            <option value="0.9">LTO</option>
+          </select>
+        </div>
+        <div class="field"><label>سعة البطارية (Ah)</label>
+          <select id="l-batt-ah">
+            <option value="100">100 Ah</option>
+            <option value="150">150 Ah</option>
+            <option value="200" selected>200 Ah</option>
+            <option value="250">250 Ah</option>
+            <option value="300">300 Ah</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <button class="calc-btn" onclick="calcFromLoads()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+      احسب المنظومة المثالية
+    </button>
+
+    <div class="results" id="res-loads">
+      <div class="results-header">المنظومة الموصى بها</div>
+      <div class="metric-grid" id="load-metrics"></div>
+      <div id="load-breakdown" style="margin-bottom:1rem;"></div>
+      <div class="rec-box" id="load-rec" style="margin-top:1rem;"></div>
+    </div>
+  </div>
+
+</main>
+
+<!-- ══ FOOTER ══ -->
+<footer>
+  <p>© 2026 جميع الحقوق محفوظة — <span style="color: darkcyan;">ENG. MARCEL ABOUD</span> | Solar System Calculator</p>
+</footer>
+
+<script>
+const APPLIANCES = [
+  { id:'light',     name:'اضاءة LED',        icon:'💡', watts:20,   defHours:6,  qty:5 },
+  { id:'tv',        name:'تلفزيون 50"',       icon:'📺', watts:120,  defHours:4 },
+  { id:'fridge',    name:'ثلاجة',             icon:'🧊', watts:150,  defHours:8 },
+  { id:'ac',        name:'مكيف هواء 1.5HP',  icon:'❄️', watts:1500, defHours:6 },
+  { id:'fan',       name:'مروحة سقف',         icon:'🌀', watts:80,   defHours:6 },
+  { id:'wash',      name:'غسالة ملابس',       icon:'🌊', watts:1200, defHours:1 },
+  { id:'pump',      name:'طلمبة مياه',        icon:'💧', watts:750,  defHours:2 },
+  { id:'pc',        name:'لابتوب / PC',       icon:'💻', watts:100,  defHours:5 },
+  { id:'charger',   name:'شواحن هواتف',       icon:'📱', watts:30,   defHours:3 },
+  { id:'microwave', name:'ميكروويف',          icon:'🔥', watts:900,  defHours:0.5 },
+  { id:'router',    name:'راوتر واي فاي',     icon:'📡', watts:15,   defHours:12 },
+  { id:'heater',    name:'سخان كهربائي',      icon:'♨️', watts:2000, defHours:2 },
+  { id:'freezer',   name:'فريزر',             icon:'🧊', watts:200,  defHours:10 },
+  { id:'iron',      name:'مكواة',             icon:'👔', watts:1000, defHours:0.5 },
+  { id:'mixer',     name:'خلاط كهربائي',      icon:'⚙️', watts:400,  defHours:0.3 },
+  { id:'dishwasher',name:'غسالة اطباق',       icon:'🍽️', watts:1200, defHours:1 },
+];
+
+// day selected, night selected
+let selDay = {}, selNight = {};
+
+function buildGrids() {
+  buildGrid('appliance-grid-day',   selDay,   'day');
+  buildGrid('appliance-grid-night', selNight, 'night');
+}
+
+function buildGrid(containerId, selObj, period) {
+  const g = document.getElementById(containerId);
+  g.innerHTML = '';
+  APPLIANCES.forEach(ap => {
+    const uid = period + '-' + ap.id;
+    const qty = ap.qty ? ap.qty + 'x ' : '';
+    const d = document.createElement('div');
+    d.className = 'ap-card';
+    d.id = 'ap-' + uid;
+    d.innerHTML = `
+      <div class="ap-icon">${ap.icon}</div>
+      <div class="ap-name">${qty}${ap.name}</div>
+      <div class="ap-watts">${ap.watts} W</div>
+      <div class="ap-hours-row" id="hr-${uid}">
+        <input type="number" id="h-${uid}" value="${ap.defHours}" min="0.1" max="24" step="0.5" onclick="event.stopPropagation()">
+        <label>ساعة</label>
+      </div>`;
+    d.onclick = () => {
+      if (selObj[ap.id]) {
+        delete selObj[ap.id];
+        d.classList.remove('selected');
+      } else {
+        selObj[ap.id] = true;
+        d.classList.add('selected');
+      }
+    };
+    g.appendChild(d);
+  });
+}
+
+function switchTab(n) {
+  document.getElementById('tab1').style.display = n === 1 ? '' : 'none';
+  document.getElementById('tab2').style.display = n === 2 ? '' : 'none';
+  document.getElementById('tab1-btn').classList.toggle('active', n === 1);
+  document.getElementById('tab2-btn').classList.toggle('active', n === 2);
+}
+
+function icon(path) {
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18" style="flex-shrink:0">${path}</svg>`;
+}
+
+function calcFromSystem() {
+  const panels = +document.getElementById('s-panels').value;
+  const panelW = +document.getElementById('s-panel-w').value;
+  const sunH   = +document.getElementById('s-sun-h').value;
+  const eff    = +document.getElementById('s-eff').value / 100;
+  const battN  = +document.getElementById('s-batt-n').value;
+  const battAh = +document.getElementById('s-batt-ah').value;
+  const volt   = +document.getElementById('s-volt').value;
+  const dod    = +document.getElementById('s-batt-type').value;
+  const invW   = +document.getElementById('s-inv-w').value;
+
+  const dailyKwh = (panels * panelW * sunH * eff) / 1000;
+  const battKwh  = (battN * battAh * volt * dod) / 1000;
+  const totalKwh = dailyKwh + battKwh;
+  const peakW    = Math.min(panels * panelW, invW);
+
+  document.getElementById('sys-metrics').innerHTML = `
+    <div class="metric"><div class="m-label">طاقة شمسية يومية</div><div class="m-val">${dailyKwh.toFixed(1)}</div><div class="m-unit">kWh / يوم</div></div>
+    <div class="metric"><div class="m-label">سعة البطاريات</div><div class="m-val">${battKwh.toFixed(1)}</div><div class="m-unit">kWh</div></div>
+    <div class="metric"><div class="m-label">اجمالي الطاقة المتاحة</div><div class="m-val">${totalKwh.toFixed(1)}</div><div class="m-unit">kWh</div></div>
+    <div class="metric"><div class="m-label">اقصى قدرة فورية</div><div class="m-val">${peakW.toLocaleString()}</div><div class="m-unit">واط</div></div>
+  `;
+
+  let st = '';
+  if (totalKwh >= 20) st += `<div class="status ok">${icon('<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>')}<span>منظومة احترافية — كافية لمنزل كبير</span></div>`;
+  else if (totalKwh >= 8) st += `<div class="status ok">${icon('<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>')}<span>منظومة جيدة — مناسبة للمنزل المتوسط</span></div>`;
+  else st += `<div class="status warn">${icon('<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>')}<span>منظومة صغيرة — تكفي للاضاءة والاجهزة الخفيفة</span></div>`;
+  if (document.getElementById('s-inv-type').value === 'mod')
+    st += `<div class="status warn">${icon('<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>')}<span>Modified Sine Wave — قد يضر ببعض الاجهزة الحساسة</span></div>`;
+  document.getElementById('sys-status').innerHTML = st;
+
+  const list = document.getElementById('sys-devices');
+  list.innerHTML = '';
+  APPLIANCES.forEach(ap => {
+    const qty  = ap.qty || 1;
+    const kwh  = (ap.watts * qty * ap.defHours) / 1000;
+    const ok   = kwh <= totalKwh && (ap.watts * qty) <= peakW;
+    const row  = document.createElement('div');
+    row.className = 'device-row';
+    row.innerHTML = `
+      <span style="font-size:1.1rem">${ap.icon}</span>
+      <span class="dr-name">${qty > 1 ? qty + 'x ' : ''}${ap.name}</span>
+      <span class="dr-kwh">${ap.watts}W x ${ap.defHours}h = ${kwh.toFixed(2)} kWh</span>
+      <span class="${ok ? 'dr-ok' : 'dr-no'}">${ok ? '✔ يعمل' : '✘ لا يكفي'}</span>`;
+    list.appendChild(row);
+  });
+
+  const el = document.getElementById('res-system');
+  el.classList.add('show'); el.style.display = '';
+  el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function calcFromLoads() {
+  const dayIds   = Object.keys(selDay);
+  const nightIds = Object.keys(selNight);
+
+  if (!dayIds.length && !nightIds.length) {
+    alert('الرجاء اختيار اجهزة نهارية او ليلية على الاقل');
+    return;
+  }
+
+  // ── حساب احمال النهار ──
+  let dayKwh = 0, dayPeakW = 0;
+  dayIds.forEach(id => {
+    const ap    = APPLIANCES.find(a => a.id === id);
+    const hours = +document.getElementById('h-day-' + id).value;
+    const qty   = ap.qty || 1;
+    dayKwh     += (ap.watts * qty * hours) / 1000;
+    dayPeakW   += ap.watts * qty;
+  });
+
+  // ── حساب احمال الليل ──
+  let nightKwh = 0, nightPeakW = 0;
+  nightIds.forEach(id => {
+    const ap    = APPLIANCES.find(a => a.id === id);
+    const hours = +document.getElementById('h-night-' + id).value;
+    const qty   = ap.qty || 1;
+    nightKwh   += (ap.watts * qty * hours) / 1000;
+    nightPeakW += ap.watts * qty;
+  });
+
+  const totalKwh = dayKwh + nightKwh;
+  const peakW    = Math.max(dayPeakW, nightPeakW); // الحمل الاكبر للانفرتر
+
+  const sunH     = +document.getElementById('l-sun-h').value;
+  const nightH   = +document.getElementById('l-night-h').value;
+  const autonomy = +document.getElementById('l-autonomy').value;
+  const volt     = +document.getElementById('l-volt').value;
+  const dod      = +document.getElementById('l-batt-type').value;
+  const battAh   = +document.getElementById('l-batt-ah').value;
+  const sysEff   = 0.80;
+  const battEff  = 0.90;
+
+  // ── الالواح: تغطي النهار + تشحن البطاريات ──
+  // الطاقة المطلوبة من الالواح = احمال النهار + طاقة شحن البطاريات (ليل + استقلالية)
+  const nightEnergyPerDay = nightKwh / battEff;       // طاقة الليل مع كفاءة البطارية
+  const extraEnergy       = nightKwh * autonomy / battEff; // طاقة الايام الاضافية بدون شمس
+  const totalSolarNeeded  = (dayKwh + nightEnergyPerDay) / sysEff;
+  const panelW     = 620;
+  const panelsN    = Math.ceil((totalSolarNeeded * 1000) / (panelW * sunH));
+
+  // ── البطاريات: تغطي الليل فقط + ايام الاستقلالية ──
+  // الطاقة المطلوبة = (احمال الليل × (1 + ايام الاستقلالية)) / DOD / كفاءة البطارية
+  const battKwhNeeded = nightKwh * (1 + autonomy) / dod / battEff;
+  const battsN        = Math.ceil((battKwhNeeded * 1000) / (volt * battAh));
+  const realBattKwh   = (battsN * battAh * volt) / 1000;
+  const realAutonomy  = (realBattKwh * dod * battEff / nightKwh).toFixed(1);
+
+  // ── الانفرتر ──
+  const invNeeded = Math.ceil(peakW * 1.3 / 500) * 500;
+
+  // ── MPPT ──
+  const mpptA = Math.ceil((panelsN * panelW) / volt / 0.95 / 10) * 10;
+
+  // ── عرض النتائج ──
+  document.getElementById('load-metrics').innerHTML = `
+    <div class="metric"><div class="m-label">احمال النهار</div><div class="m-val">${dayKwh.toFixed(1)}</div><div class="m-unit">kWh / يوم ☀️</div></div>
+    <div class="metric" style="border-color:rgba(245,197,24,0.4)"><div class="m-label">احمال الليل (البطاريات)</div><div class="m-val" style="color:var(--yellow-light)">${nightKwh.toFixed(1)}</div><div class="m-unit">kWh / ليلة 🌙</div></div>
+    <div class="metric"><div class="m-label">الواح مطلوبة</div><div class="m-val">${panelsN}</div><div class="m-unit">لوح x ${panelW}W</div></div>
+    <div class="metric" style="border-color:rgba(245,197,24,0.4)"><div class="m-label">بطاريات مطلوبة</div><div class="m-val" style="color:var(--yellow-light)">${battsN}</div><div class="m-unit">${battAh}Ah / ${volt}V 🌙</div></div>
+  `;
+
+  let breakdown = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:1rem;">`;
+  if (dayIds.length) {
+    breakdown += `<div class="card" style="padding:0.9rem;">
+      <div style="font-size:0.8rem;font-weight:700;color:var(--blue-glow);margin-bottom:8px;">☀️ ملخص النهار</div>`;
+    dayIds.forEach(id => {
+      const ap = APPLIANCES.find(a => a.id === id);
+      const h  = +document.getElementById('h-day-' + id).value;
+      const kwh = ((ap.watts * (ap.qty||1) * h) / 1000).toFixed(2);
+      breakdown += `<div style="display:flex;justify-content:space-between;font-size:0.78rem;padding:3px 0;border-bottom:1px solid var(--border)"><span>${ap.icon} ${ap.name}</span><span style="color:var(--yellow)">${kwh} kWh</span></div>`;
+    });
+    breakdown += `<div style="display:flex;justify-content:space-between;font-size:0.82rem;font-weight:700;margin-top:6px"><span>الاجمالي</span><span style="color:var(--blue-glow)">${dayKwh.toFixed(2)} kWh</span></div></div>`;
+  } else {
+    breakdown += `<div></div>`;
+  }
+  if (nightIds.length) {
+    breakdown += `<div class="card" style="padding:0.9rem;border-color:rgba(245,197,24,0.3);">
+      <div style="font-size:0.8rem;font-weight:700;color:var(--yellow);margin-bottom:8px;">🌙 ملخص الليل</div>`;
+    nightIds.forEach(id => {
+      const ap = APPLIANCES.find(a => a.id === id);
+      const h  = +document.getElementById('h-night-' + id).value;
+      const kwh = ((ap.watts * (ap.qty||1) * h) / 1000).toFixed(2);
+      breakdown += `<div style="display:flex;justify-content:space-between;font-size:0.78rem;padding:3px 0;border-bottom:1px solid var(--border)"><span>${ap.icon} ${ap.name}</span><span style="color:var(--yellow)">${kwh} kWh</span></div>`;
+    });
+    breakdown += `<div style="display:flex;justify-content:space-between;font-size:0.82rem;font-weight:700;margin-top:6px"><span>الاجمالي</span><span style="color:var(--yellow)">${nightKwh.toFixed(2)} kWh</span></div></div>`;
+  } else {
+    breakdown += `<div></div>`;
+  }
+  breakdown += `</div>`;
+  document.getElementById('load-breakdown').innerHTML = breakdown;
+
+  document.getElementById('load-rec').innerHTML = `
+    <div class="rec-item">
+      <div class="ri-icon">☀️</div>
+      <div class="ri-text"><strong>${panelsN} لوح شمسي</strong> بقدرة ${panelW}W لكل لوح<br>
+      اجمالي الذروة: ${(panelsN * panelW / 1000).toFixed(2)} kWp — تغطي النهار وتشحن البطاريات</div>
+    </div>
+    <div class="rec-item" style="border-right:3px solid var(--yellow);padding-right:10px;">
+      <div class="ri-icon">🔋</div>
+      <div class="ri-text"><strong>${battsN} بطارية</strong> سعة ${battAh}Ah x ${volt}V<br>
+      طاقة تخزين: ${realBattKwh.toFixed(1)} kWh — تغطي الليل (${nightKwh.toFixed(1)} kWh) + ${autonomy} يوم اضافي<br>
+      <span style="font-size:0.78rem;color:var(--text-muted)">استقلالية فعلية: ${realAutonomy} يوم بعد غروب الشمس</span></div>
+    </div>
+    <div class="rec-item">
+      <div class="ri-icon">⚡</div>
+      <div class="ri-text"><strong>انفرتر Pure Sine Wave</strong> بقدرة ${invNeeded.toLocaleString()}W او اعلى</div>
+    </div>
+    <div class="rec-item">
+      <div class="ri-icon">🔌</div>
+      <div class="ri-text"><strong>شاحن شمسي MPPT</strong> بتيار لا يقل عن ${mpptA}A — جهد ${volt}V</div>
+    </div>
+    <div class="rec-item">
+      <div class="ri-icon">📊</div>
+      <div class="ri-text">
+        تكلفة تقديرية للالواح: <strong>${(panelsN * panelW * 0.35).toFixed(0)}$</strong> —
+        اجمالي المنظومة التقديري: <strong>${(panelsN * panelW * 0.35 + battsN * 250 + invNeeded * 0.3).toFixed(0)}$</strong><br>
+        <span style="font-size:0.78rem;color:var(--text-muted)">الاسعار تقريبية تعتمد على متوسطات السوق</span>
+      </div>
+    </div>
+  `;
+
+  const el = document.getElementById('res-loads');
+  el.classList.add('show'); el.style.display = '';
+  el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+buildGrids();
+</script>
+</body>
+</html>
